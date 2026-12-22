@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+tokens.json
+activites_strava.xlsx
+*.xlsx
+last_sync.json
+manual_activities.json
+.vscode/
+venv/
+.venv/

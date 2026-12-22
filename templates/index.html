@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Strava Hub - Export Excel</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #fc4c02;
+      --primary-hover: #e04402;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --success: #10b981;
+      --success-bg: #ecfdf5;
+      --danger: #ef4444;
+      --danger-bg: #fef2f2;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-main);
+      padding: 32px 16px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .header h1 {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .badge-strava {
+      background: var(--primary);
+      color: white;
+      font-size: 13px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .header p {
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-size: 15px;
+    }
+
+    .alert {
+      padding: 14px 18px;
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .alert-ok {
+      background: var(--success-bg);
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .alert-ko {
+      background: var(--danger-bg);
+      color: #991b1b;
+      border: 1px solid #fecaca;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--border);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .sync-box {
+      text-align: center;
+      padding: 16px 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 28px;
+      font-size: 16px;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 4px 14px rgba(252, 76, 2, 0.3);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #0f172a;
+      color: white;
+    }
+
+    .btn-secondary:hover {
+      background: #1e293b;
+    }
+
+    .btn-outline {
+      background: white;
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      background: #f1f5f9;
+    }
+
+    .actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .stat-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 16px;
+      background: #f8fafc;
+    }
+
+    summary {
+      padding: 14px 18px;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .config-body {
+      padding: 18px;
+      background: white;
+      border-top: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-main);
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus {
+      border-color: var(--primary);
+    }
+
+    .form-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      margin-top: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: left;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: var(--text-muted);
+      font-weight: 600;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr:hover td {
+      background: #f8fafc;
+    }
+
+    .badge-sport {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .badge-run {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .badge-ride {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      outline: none;
+      background: white;
+      transition: border-color 0.2s;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+    }
+
+    select.form-control {
+      cursor: pointer;
+    }
+
+    .duration-group {
+      display: inline-flex;
+      align-items: center;
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 10px;
+      gap: 6px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+      height: 42px;
+      box-sizing: border-box;
+    }
+
+    .duration-group:focus-within {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .duration-input {
+      width: 48px !important;
+      min-width: 48px !important;
+      max-width: 52px !important;
+      text-align: center !important;
+      border: none !important;
+      padding: 6px 2px !important;
+      font-size: 15px !important;
+      font-weight: 700 !important;
+      color: var(--text-main) !important;
+      background: transparent !important;
+      outline: none !important;
+      box-shadow: none !important;
+      -moz-appearance: textfield;
+      appearance: textfield;
+      margin: 0 !important;
+    }
+
+    .duration-input::-webkit-outer-spin-button,
+    .duration-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .unit {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .temps-apercu {
+      font-size: 12px;
+      font-weight: 600;
+      color: #0284c7;
+      margin-left: 6px;
+    }
+
+    .badge-source {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-manual {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .badge-strava-src {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-delete {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #dc2626;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+
+    .btn-delete:hover {
+      background: #dc2626;
+      color: white;
+    }
+
+    .btn-edit {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #0284c7;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+
+    .btn-edit:hover {
+      background: #0284c7;
+      color: white;
+    }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(3px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    .modal-card {
+      background: white;
+      border-radius: 12px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 10px 10px -5px rgba(0, 0, 0, 0.05);
+      animation: modalFadeIn 0.2s ease-out;
+    }
+
+    @keyframes modalFadeIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 24px;
+      line-height: 1;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+    }
+
+    .modal-close:hover {
+      color: var(--text-main);
+      background: #f1f5f9;
+    }
+
+    .modal-body {
+      padding: 20px 24px;
+    }
+
+    .modal-footer {
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      background: #f8fafc;
+      border-radius: 0 0 12px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>
+        <img src="/static/strava_hub.png" alt="Logo Strava Hub" style="width: 44px; height: 44px; vertical-align: middle; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.15));">
+        Strava Hub
+        <span class="badge-strava">100% Gratuit</span>
+      </h1>
+      <p>Synchronisation automatique vers <strong>Excel</strong> de vos sorties depuis le <strong>{{ config.date_debut }}</strong></p>
+    </div>
+
+    {% if message %}
+      <div class="alert alert-ok">
+        <span>✅</span> {{ message }}
+      </div>
+    {% endif %}
+
+    {% if erreur %}
+      <div class="alert alert-ko">
+        <span>⚠️</span> {{ erreur }}
+      </div>
+    {% endif %}
+
+    <!-- Carte principale d'action -->
+    <div class="card sync-box">
+      <form action="/synchroniser" method="POST">
+        <button type="submit" class="btn btn-primary" style="font-size: 18px; padding: 16px 36px;">
+          🔄 Synchroniser & Mettre à jour l'Excel
+        </button>
+      </form>
+
+      <div class="actions-bar">
+        {% if excel_existe %}
+          <a class="btn btn-secondary" href="/ouvrir-excel">📂 Ouvrir activites_strava.xlsx</a>
+          <a class="btn btn-outline" href="/telecharger-excel">⬇️ Télécharger le fichier</a>
+        {% endif %}
+      </div>
+
+      {% if derniere_sync %}
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 14px;">
+          Dernière synchronisation : <strong>{{ derniere_sync }}</strong> via <strong>{{ source_utilisee }}</strong>
+          <br>
+          Emplacement du fichier : <code style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px;">{{ excel_path }}</code>
+        </p>
+      {% endif %}
+
+      {% if activites %}
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-value">{{ nb_sorties }}</div>
+            <div class="stat-label">Sorties enregistrées</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">{{ total_km }} km</div>
+            <div class="stat-label">Distance totale</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value">{{ config.date_debut }}</div>
+            <div class="stat-label">Depuis le</div>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Carte d'ajout d'une séance manuelle (oubliée sur Strava) -->
+    <div class="card" id="ajout-manuel">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+        <h3 style="font-size: 18px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 8px;">
+          <span>✍️</span> Ajouter manuellement une séance (oubliée sur Strava)
+        </h3>
+        <span style="background: #ecfdf5; color: #047857; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 20px; border: 1px solid #a7f3d0;">
+          Intégration directe à l'Excel
+        </span>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+        Vous avez oublié d'enregistrer une séance sur votre montre ou sur Strava ? Saisissez-la ici : elle sera directement intégrée dans le carnet de bord Excel et comptabilisée dans les totaux hebdomadaires.
+      </p>
+
+      <form action="/ajouter-seance-manuelle" method="POST">
+        <div class="form-row">
+          <div class="form-group" style="flex: 1.2; min-width: 170px;">
+            <label for="sport_manuelle">Discipline / Sport :</label>
+            <select id="sport_manuelle" name="sport_manuelle" class="form-control" required>
+              <option value="Course à pied" selected>🏃 Course à pied</option>
+              <option value="Cyclisme">🚴 Cyclisme sur route</option>
+              <option value="VTT">🚵 VTT</option>
+              <option value="Natation">🏊 Natation</option>
+              <option value="Marche">🚶 Marche / Randonnée</option>
+              <option value="Musculation">🏋️ Musculation / Préparation physique</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="flex: 1; min-width: 150px;">
+            <label for="date_manuelle">Date de la séance :</label>
+            <input type="date" id="date_manuelle" name="date_manuelle" value="{{ date_du_jour }}" min="{{ config.date_debut }}" required class="form-control">
+          </div>
+
+          <div class="form-group" style="flex: 0.8; min-width: 110px;">
+            <label for="heure_manuelle">Heure de début :</label>
+            <input type="time" id="heure_manuelle" name="heure_manuelle" value="18:00" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group" style="flex: 1.5; min-width: 240px;">
+            <label>Durée de l'effort : <span id="add_temps_apercu" class="temps-apercu">(45 min)</span></label>
+            <div class="duration-group">
+              <input type="number" id="add_heures" name="duree_heures" min="0" max="23" value="0" placeholder="0" class="duration-input" oninput="mettreAJourApercuTemps('add')">
+              <span class="unit">h</span>
+              <input type="number" id="add_minutes" name="duree_minutes" min="0" max="59" value="45" placeholder="45" required class="duration-input" oninput="mettreAJourApercuTemps('add')">
+              <span class="unit">min</span>
+              <input type="number" id="add_secondes" name="duree_secondes" min="0" max="59" value="0" placeholder="0" class="duration-input" oninput="mettreAJourApercuTemps('add')">
+              <span class="unit">s</span>
+            </div>
+          </div>
+
+          <div class="form-group" style="flex: 1; min-width: 130px;">
+            <label for="distance_km">Distance (km) :</label>
+            <input type="number" step="0.01" min="0" id="distance_km" name="distance_km" placeholder="ex: 8.50" class="form-control">
+          </div>
+
+          <div class="form-group" style="flex: 0.9; min-width: 110px;">
+            <label for="denivele_m">Dénivelé + (m) :</label>
+            <input type="number" step="1" min="0" id="denivele_m" name="denivele_m" placeholder="ex: 35" class="form-control">
+          </div>
+
+          <div class="form-group" style="flex: 1; min-width: 130px;">
+            <label for="fc_moyenne">FC Moyenne (bpm) :</label>
+            <input type="number" step="1" min="40" max="230" id="fc_moyenne" name="fc_moyenne" placeholder="ex: 155" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="titre_manuelle">Intitulé personnalisé ou objectif (Optionnel) :</label>
+          <input type="text" id="titre_manuelle" name="titre_manuelle" placeholder="ex: Footing d'endurance fondamentale, fractionné 30/30, renforcement gainage..." class="form-control">
+          <p class="form-hint">
+            💡 <em>Si vous laissez ce champ vide, un intitulé pédagogique sérieux et adapté sera généré automatiquement selon le sport et la distance.</em>
+          </p>
+        </div>
+
+        <button type="submit" class="btn btn-secondary" style="background: #10b981; color: white; width: 100%; font-size: 15px; padding: 12px 20px; font-weight: 600;">
+          ➕ Enregistrer la séance et mettre à jour le fichier Excel
+        </button>
+      </form>
+    </div>
+
+    <!-- Paramètres et Configuration des accès -->
+    <div class="card">
+      <h3 style="font-size: 17px; font-weight: 600; margin-bottom: 12px;">⚙️ Configuration des accès</h3>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        Comme Strava a restreint l'API classique aux abonnés payants, vous pouvez vous synchroniser gratuitement grâce à votre <strong>cookie de session Strava</strong> ou directement via votre compte <strong>Garmin Connect</strong>.
+      </p>
+
+      <form action="/sauvegarder-config" method="POST">
+        <div class="form-group">
+          <label for="strava_cookie">1. Cookie de session Strava (<code>_strava4_session</code>) :</label>
+          <input type="text" id="strava_cookie" name="strava_cookie" value="{{ config.strava_cookie }}" placeholder="Collez ici votre cookie _strava4_session">
+          <p class="form-hint">
+            💡 <em>Pour l'obtenir : allez sur <strong>strava.com</strong> connecté > appuyez sur <strong>F12</strong> > onglet <strong>Application</strong> (ou Stockage) > Cookies > strava.com > double-cliquez sur la valeur de <strong>_strava4_session</strong>.</em>
+          </p>
+        </div>
+
+        <details>
+          <summary><span>Option alternative : Identifiants Garmin Connect (Montre)</span> <span>▾</span></summary>
+          <div class="config-body">
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">
+              Si vous préférez synchroniser directement depuis Garmin (aucun cookie à renouveler) :
+            </p>
+            <div class="form-group">
+              <label for="garmin_email">Email Garmin :</label>
+              <input type="email" id="garmin_email" name="garmin_email" value="{{ config.garmin_email }}" placeholder="votre_email@exemple.com">
+            </div>
+            <div class="form-group">
+              <label for="garmin_password">Mot de passe Garmin :</label>
+              <input type="password" id="garmin_password" name="garmin_password" value="{{ config.garmin_password }}" placeholder="••••••••">
+            </div>
+          </div>
+        </details>
+
+        <div class="form-group" style="margin-top: 16px;">
+          <label for="date_debut">Date de début de récupération :</label>
+          <input type="date" id="date_debut" name="date_debut" value="{{ config.date_debut }}" style="max-width: 220px;">
+        </div>
+
+        <button type="submit" class="btn btn-outline" style="font-size: 14px; padding: 10px 20px;">
+          💾 Enregistrer la configuration
+        </button>
+      </form>
+    </div>
+
+    <!-- Aperçu des activités synchronisées -->
+    {% if activites %}
+      <div class="card">
+        <h3 style="font-size: 17px; font-weight: 600; margin-bottom: 12px;">📊 Aperçu des dernières sorties enregistrées ({{ nb_sorties }})</h3>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>N°</th>
+                <th>Date & Heure</th>
+                <th>Discipline</th>
+                <th>Intitulé de la Séance</th>
+                <th>Durée</th>
+                <th>Distance</th>
+                <th>Allure / Vitesse</th>
+                <th>Dénivelé</th>
+                <th>FC Moyenne</th>
+                <th>Origine</th>
+                <th style="text-align: center;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for act in activites %}
+                <tr>
+                  <td><strong>{{ loop.index }}</strong></td>
+                  <td>{{ act.date }}</td>
+                  <td>
+                    <span class="badge-sport {% if 'Course' in act.sport or 'Run' in act.sport %}badge-run{% elif 'Cycl' in act.sport or 'Vélo' in act.sport %}badge-ride{% endif %}">
+                      {{ act.sport }}
+                    </span>
+                  </td>
+                  <td><strong>{{ act.titre_prof or act.titre }}</strong></td>
+                  <td>{{ act.temps }}</td>
+                  <td><strong>{{ act.distance_km }} km</strong></td>
+                  <td><code>{{ act.allure }}</code></td>
+                  <td>{{ act.denivele_m }} m</td>
+                  <td><strong>{% if act.fc_moyenne %}{{ act.fc_moyenne }} bpm{% else %}-{% endif %}</strong></td>
+                  <td>
+                    {% if act.is_manual %}
+                      <span class="badge-source badge-manual">✏️ Manuel</span>
+                    {% else %}
+                      <span class="badge-source badge-strava-src">Strava</span>
+                    {% endif %}
+                  </td>
+                  <td style="text-align: center; white-space: nowrap;">
+                    {% if act.is_manual %}
+                      <div style="display: inline-flex; gap: 6px; align-items: center;">
+                        <button type="button" class="btn-edit" onclick="ouvrirModalEdition('{{ act.id }}')" title="Modifier cette séance">✏️ Modifier</button>
+                        <a href="/supprimer-seance-manuelle/{{ act.id }}" class="btn-delete" onclick="return confirm('Voulez-vous vraiment supprimer cette séance manuelle de l\'Excel ?')" title="Supprimer de l'Excel">🗑️</a>
+                      </div>
+                    {% else %}
+                      <span style="color: var(--text-muted); font-size: 11px;">—</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Modal d'édition d'une séance manuelle -->
+  <div id="modal-edition" class="modal-overlay" onclick="fermerModalEditionExterieur(event)">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3><span>✏️</span> Modifier la séance manuelle</h3>
+        <button type="button" class="modal-close" onclick="fermerModalEdition()">&times;</button>
+      </div>
+      <form id="form-edition" method="POST" action="">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group" style="flex: 1.2; min-width: 170px;">
+              <label for="edit_sport">Discipline / Sport :</label>
+              <select id="edit_sport" name="sport_manuelle" class="form-control" required>
+                <option value="Course à pied">🏃 Course à pied</option>
+                <option value="Cyclisme">🚴 Cyclisme sur route</option>
+                <option value="VTT">🚵 VTT</option>
+                <option value="Natation">🏊 Natation</option>
+                <option value="Marche">🚶 Marche / Randonnée</option>
+                <option value="Musculation">🏋️ Musculation / Préparation physique</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="flex: 1; min-width: 150px;">
+              <label for="edit_date">Date de la séance :</label>
+              <input type="date" id="edit_date" name="date_manuelle" min="{{ config.date_debut }}" required class="form-control">
+            </div>
+
+            <div class="form-group" style="flex: 0.8; min-width: 110px;">
+              <label for="edit_heure">Heure de début :</label>
+              <input type="time" id="edit_heure" name="heure_manuelle" class="form-control">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group" style="flex: 1.5; min-width: 240px;">
+              <label>Durée de l'effort : <span id="edit_temps_apercu" class="temps-apercu"></span></label>
+              <div class="duration-group">
+                <input type="number" id="edit_heures" name="duree_heures" min="0" max="23" value="0" placeholder="0" class="duration-input" oninput="mettreAJourApercuTemps('edit')">
+                <span class="unit">h</span>
+                <input type="number" id="edit_minutes" name="duree_minutes" min="0" max="59" value="0" placeholder="0" required class="duration-input" oninput="mettreAJourApercuTemps('edit')">
+                <span class="unit">min</span>
+                <input type="number" id="edit_secondes" name="duree_secondes" min="0" max="59" value="0" placeholder="0" class="duration-input" oninput="mettreAJourApercuTemps('edit')">
+                <span class="unit">s</span>
+              </div>
+            </div>
+
+            <div class="form-group" style="flex: 1; min-width: 130px;">
+              <label for="edit_distance">Distance (km) :</label>
+              <input type="number" step="0.01" min="0" id="edit_distance" name="distance_km" placeholder="ex: 8.50" class="form-control">
+            </div>
+
+            <div class="form-group" style="flex: 0.9; min-width: 110px;">
+              <label for="edit_denivele">Dénivelé + (m) :</label>
+              <input type="number" step="1" min="0" id="edit_denivele" name="denivele_m" placeholder="ex: 35" class="form-control">
+            </div>
+
+            <div class="form-group" style="flex: 1; min-width: 130px;">
+              <label for="edit_fc">FC Moyenne (bpm) :</label>
+              <input type="number" step="1" min="40" max="230" id="edit_fc" name="fc_moyenne" placeholder="ex: 155" class="form-control">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="edit_titre">Intitulé pédagogique dans l'Excel :</label>
+            <input type="text" id="edit_titre" name="titre_manuelle" placeholder="ex: Cyclisme sur route - Sortie d'endurance..." class="form-control">
+            <p class="form-hint">
+              💡 <em>Laissez vide si vous souhaitez qu'un intitulé académique adapté soit automatiquement recalculé selon le sport et la distance.</em>
+            </p>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="fermerModalEdition()">Annuler</button>
+          <button type="submit" class="btn btn-secondary" style="background: #0284c7; color: white; font-weight: 600;">
+            💾 Enregistrer les modifications & Mettre à jour l'Excel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const manualActivities = {{ manual_activities_dict | tojson }};
+
+    function mettreAJourApercuTemps(prefix) {
+      const hInput = document.getElementById(prefix + '_heures');
+      const mInput = document.getElementById(prefix + '_minutes');
+      const sInput = document.getElementById(prefix + '_secondes');
+      const span = document.getElementById(prefix + '_temps_apercu');
+      if (!span || !hInput || !mInput || !sInput) return;
+
+      const h = parseInt(hInput.value, 10) || 0;
+      const m = parseInt(mInput.value, 10) || 0;
+      const s = parseInt(sInput.value, 10) || 0;
+
+      if (h === 0 && m === 0 && s === 0) {
+        span.textContent = '(0 min)';
+        return;
+      }
+      let texte = '';
+      if (h > 0) texte += h + 'h ';
+      if (m > 0 || (h > 0 && s > 0)) texte += m + 'min ';
+      if (s > 0) texte += s + 's';
+      span.textContent = '(' + texte.trim() + ')';
+    }
+
+    function ouvrirModalEdition(actId) {
+      const act = manualActivities[actId];
+      if (!act) {
+        alert("Impossible de charger les données de cette séance.");
+        return;
+      }
+      const modal = document.getElementById('modal-edition');
+      const form = document.getElementById('form-edition');
+      form.action = '/editer-seance-manuelle/' + actId;
+
+      document.getElementById('edit_sport').value = act.sport || 'Course à pied';
+      document.getElementById('edit_date').value = act.date_iso || (act.date ? act.date.substring(0, 10) : '');
+
+      let heure = '12:00';
+      if (act.date && act.date.length >= 16) {
+        heure = act.date.substring(11, 16);
+      }
+      document.getElementById('edit_heure').value = heure;
+
+      const tempsStr = String(act.temps || '00:00').trim();
+      let h = 0, m = 0, s = 0;
+      if (tempsStr.includes(':')) {
+        const parts = tempsStr.split(':');
+        if (parts.length === 3) {
+          h = parseInt(parts[0], 10) || 0;
+          m = parseInt(parts[1], 10) || 0;
+          s = parseInt(parts[2], 10) || 0;
+        } else if (parts.length === 2) {
+          m = parseInt(parts[0], 10) || 0;
+          s = parseInt(parts[1], 10) || 0;
+          if (m >= 60) {
+            h = Math.floor(m / 60);
+            m = m % 60;
+          }
+        }
+      } else if (tempsStr.includes('h')) {
+        const hMatch = tempsStr.match(/(\d+)\s*h/i);
+        const mMatch = tempsStr.match(/(\d+)\s*(?:m|min)/i);
+        const sMatch = tempsStr.match(/(\d+)\s*s/i);
+        if (hMatch) h = parseInt(hMatch[1], 10) || 0;
+        if (mMatch) m = parseInt(mMatch[1], 10) || 0;
+        if (sMatch) s = parseInt(sMatch[1], 10) || 0;
+      }
+
+      document.getElementById('edit_heures').value = h;
+      document.getElementById('edit_minutes').value = m;
+      document.getElementById('edit_secondes').value = s;
+      mettreAJourApercuTemps('edit');
+
+      document.getElementById('edit_distance').value = (act.distance_km !== undefined && act.distance_km !== null) ? act.distance_km : '';
+      document.getElementById('edit_denivele').value = (act.denivele_m !== undefined && act.denivele_m !== null) ? act.denivele_m : 0;
+      document.getElementById('edit_fc').value = act.fc_moyenne || '';
+      document.getElementById('edit_titre').value = act.titre_prof || act.titre || '';
+
+      modal.style.display = 'flex';
+    }
+
+    function fermerModalEdition() {
+      const modal = document.getElementById('modal-edition');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function fermerModalEditionExterieur(event) {
+      if (event.target && event.target.id === 'modal-edition') {
+        fermerModalEdition();
+      }
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') fermerModalEdition();
+    });
+  </script>
+</body>
+</html>
